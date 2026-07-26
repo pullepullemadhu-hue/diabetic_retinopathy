@@ -1,0 +1,8 @@
+flask==2.3.3
+tensorflow==2.21.0
+numpy
+Pillow
+opencv-python-headless
+matplotlib
+scikit-learn
+werkzeug==2.3.7

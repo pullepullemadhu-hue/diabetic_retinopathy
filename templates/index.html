@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RetinaScan AI — Diabetic Retinopathy Detection</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#060b14;--surface:#0d1626;--card:#111d35;--border:#1e2f50;--cyan:#00d4ff;--cyan-dim:rgba(0,212,255,0.12);--teal:#00e5b0;--text:#e8edf5;--muted:#6b7fa3;--radius:14px;--glow:0 0 40px rgba(0,212,255,0.15)}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+    body::before{content:'';position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px);background-size:50px 50px;pointer-events:none}
+    nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 5%;height:68px;background:rgba(6,11,20,0.88);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+    .nav-brand{display:flex;align-items:center;gap:10px;font-family:'Syne',sans-serif;font-size:1.25rem;font-weight:800;color:var(--cyan);text-decoration:none}
+    .eye-icon{width:32px;height:32px;background:var(--cyan-dim);border:1px solid var(--cyan);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem}
+    .nav-links{display:flex;gap:28px}.nav-links a{color:var(--muted);text-decoration:none;font-size:.9rem;transition:color .2s}.nav-links a:hover{color:var(--cyan)}
+    .nav-badge{background:var(--cyan-dim);border:1px solid var(--cyan);color:var(--cyan);padding:4px 12px;border-radius:20px;font-size:.75rem;font-weight:600;letter-spacing:.08em}
+    .hero{position:relative;z-index:1;padding:140px 5% 80px;display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;max-width:1300px;margin:0 auto}
+    .hero-label{display:inline-flex;align-items:center;gap:8px;background:var(--cyan-dim);border:1px solid rgba(0,212,255,.3);color:var(--cyan);padding:6px 14px;border-radius:20px;font-size:.78rem;font-weight:600;letter-spacing:.1em;margin-bottom:20px}
+    .pulse-dot{width:7px;height:7px;background:var(--cyan);border-radius:50%;animation:pulse 2s infinite}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.5)}}
+    h1{font-family:'Syne',sans-serif;font-size:clamp(2.2rem,4vw,3.4rem);font-weight:800;line-height:1.1;margin-bottom:22px}
+    h1 .accent{color:var(--cyan)}
+    .hero-desc{color:var(--muted);font-size:1.05rem;line-height:1.7;margin-bottom:36px}
+    .binary-row{display:flex;gap:16px;margin-bottom:36px}
+    .binary-chip{display:flex;align-items:center;gap:8px;padding:10px 20px;border-radius:10px;font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem}
+    .chip-normal{background:rgba(0,212,160,.12);border:1px solid #00d4a0;color:#00d4a0}
+    .chip-dr{background:rgba(255,68,68,.12);border:1px solid #ff4444;color:#ff4444}
+    .upload-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:36px;position:relative;overflow:hidden;box-shadow:var(--glow)}
+    .upload-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
+    .upload-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:48px 24px;text-align:center;cursor:pointer;transition:all .3s}
+    .upload-zone:hover,.upload-zone.drag-over{border-color:var(--cyan);background:var(--cyan-dim)}
+    .upload-icon-wrap{width:72px;height:72px;background:linear-gradient(135deg,rgba(0,212,255,.15),rgba(0,229,176,.1));border:1px solid rgba(0,212,255,.3);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:2rem;transition:transform .3s}
+    .upload-zone:hover .upload-icon-wrap{transform:scale(1.1)}
+    .upload-title{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:8px}
+    .upload-sub{color:var(--muted);font-size:.85rem}
+    .upload-btn{display:inline-block;margin-top:20px;background:linear-gradient(135deg,var(--cyan),var(--teal));color:#000;font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;padding:12px 28px;border-radius:8px;cursor:pointer;border:none;transition:all .2s}
+    .upload-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,212,255,.3)}
+    #preview-section{display:none;margin-top:24px}
+    #preview-img{width:100%;max-height:260px;object-fit:contain;border-radius:10px;border:1px solid var(--border)}
+    .preview-info{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+    .preview-name{font-size:.85rem;color:var(--muted)}
+    .analyze-btn{background:linear-gradient(135deg,var(--cyan),var(--teal));color:#000;font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;padding:11px 26px;border-radius:8px;border:none;cursor:pointer;transition:all .2s}
+    .analyze-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,212,255,.3)}
+    #loading-section{display:none;text-align:center;padding:32px 0}
+    .scanner-wrap{width:100px;height:100px;margin:0 auto 20px;position:relative}
+    .scanner-ring{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:var(--cyan);animation:spin 1s linear infinite}
+    .scanner-ring:nth-child(2){inset:10px;border-top-color:var(--teal);animation-duration:1.5s;animation-direction:reverse}
+    .scanner-ring:nth-child(3){inset:20px;border-top-color:rgba(0,212,255,.4);animation-duration:2s}
+    .scanner-eye{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.6rem}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loading-text{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--cyan)}
+    .loading-sub{color:var(--muted);font-size:.85rem;margin-top:6px}
+    .loading-dots span{display:inline-block;width:6px;height:6px;background:var(--cyan);border-radius:50%;margin:0 3px;animation:bounce 1.4s ease-in-out infinite both}
+    .loading-dots span:nth-child(2){animation-delay:.16s}.loading-dots span:nth-child(3){animation-delay:.32s}
+    @keyframes bounce{0%,80%,100%{transform:scale(0)}40%{transform:scale(1)}}
+    #result-section{display:none;margin-top:24px}
+    .result-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+    .result-top{padding:24px;text-align:center;border-bottom:1px solid var(--border)}
+    .big-icon{font-size:3.5rem;margin-bottom:12px}
+    .result-badge-big{display:inline-block;font-family:'Syne',sans-serif;font-weight:800;font-size:.85rem;letter-spacing:.12em;padding:6px 18px;border-radius:20px;border:2px solid currentColor;margin-bottom:10px}
+    .result-label-big{font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;margin-bottom:6px}
+    .result-conf-big{font-family:'Syne',sans-serif;font-weight:800;font-size:2.8rem}
+    .result-conf-sub{color:var(--muted);font-size:.8rem;margin-top:2px}
+    .binary-bars{padding:20px 24px;border-bottom:1px solid var(--border)}
+    .bar-label-row{display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:6px}
+    .bar-track{height:14px;background:var(--border);border-radius:7px;overflow:hidden;position:relative}
+    .bar-fill-no{height:100%;border-radius:7px 0 0 7px;background:#00d4a0;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+    .bar-fill-dr{height:100%;position:absolute;top:0;right:0;border-radius:0 7px 7px 0;background:#ff4444;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+    .bar-legend{display:flex;gap:18px;margin-top:8px}
+    .legend-item{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted)}
+    .legend-dot{width:10px;height:10px;border-radius:50%}
+    .result-body{padding:20px 24px}
+    .result-desc{color:var(--muted);font-size:.84rem;line-height:1.7;margin-bottom:16px}
+    .result-rec{border-radius:0 8px 8px 0;padding:14px 16px;font-size:.84rem;line-height:1.6;margin-bottom:16px}
+    .result-rec-label{font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;margin-bottom:6px;letter-spacing:.08em}
+    .meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+    .urgency-chip{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid currentColor}
+    .heatmap-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+    .heatmap-img{width:100%;border-radius:8px;border:1px solid var(--border)}
+    .heatmap-label{font-size:.75rem;color:var(--muted);text-align:center;margin-top:6px}
+    .reset-btn{display:block;width:100%;margin-top:16px;background:var(--card);border:1px solid var(--border);color:var(--text);padding:11px;border-radius:8px;cursor:pointer;font-family:'Syne',sans-serif;font-weight:600;font-size:.85rem;transition:all .2s}
+    .reset-btn:hover{border-color:var(--cyan)}
+    .section{position:relative;z-index:1;max-width:1300px;margin:0 auto;padding:60px 5%}
+    .section-label{font-family:'Syne',sans-serif;font-size:.78rem;font-weight:700;color:var(--cyan);letter-spacing:.15em;margin-bottom:12px}
+    .section-title{font-family:'Syne',sans-serif;font-size:clamp(1.6rem,3vw,2.2rem);font-weight:800;margin-bottom:48px}
+    .steps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+    .step-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:28px 22px;transition:all .3s;opacity:0;transform:translateY(20px)}
+    .step-card.visible{opacity:1;transform:translateY(0)}
+    .step-card:hover{border-color:rgba(0,212,255,.4);transform:translateY(-4px);box-shadow:var(--glow)}
+    .step-num{font-family:'Syne',sans-serif;font-size:2.5rem;font-weight:800;color:var(--cyan-dim);margin-bottom:12px}
+    .step-icon{font-size:1.8rem;margin-bottom:12px}
+    .step-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;margin-bottom:8px}
+    .step-desc{color:var(--muted);font-size:.82rem;line-height:1.6}
+    footer{position:relative;z-index:1;text-align:center;padding:32px 5%;border-top:1px solid var(--border);color:var(--muted);font-size:.82rem}
+    footer span{color:var(--cyan)}
+    @media(max-width:900px){.hero{grid-template-columns:1fr;padding-top:110px}.steps-grid{grid-template-columns:1fr 1fr}}
+    @media(max-width:600px){.steps-grid{grid-template-columns:1fr}.heatmap-row{grid-template-columns:1fr}.binary-row{flex-direction:column}}
+  </style>
+</head>
+<body>
+<nav>
+  <a href="/" class="nav-brand"><div class="eye-icon">👁</div>RetinaScan AI</a>
+  <div class="nav-links"><a href="#how-it-works">How it works</a><a href="/about">About</a></div>
+  <div class="nav-badge">AI SCREENING</div>
+</nav>
+
+<section class="hero">
+  <div>
+    <div class="hero-label"><div class="pulse-dot"></div>BINARY DR SCREENING</div>
+    <h1>Is <span class="accent">Diabetic<br>Retinopathy</span><br>Present?</h1>
+    <p class="hero-desc">Upload a retinal fundus image and our deep learning model instantly answers the most critical question — is diabetic retinopathy present or not?</p>
+    <div class="binary-row">
+      <div class="binary-chip chip-normal">✅ No DR — Healthy</div>
+      <div class="binary-chip chip-dr">⚠️ DR Detected — See Doctor</div>
+    </div>
+  </div>
+
+  <div class="upload-card">
+    <div id="upload-zone" class="upload-zone" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+      <div class="upload-icon-wrap">👁️</div>
+      <div class="upload-title">Drop your retinal image here</div>
+      <p class="upload-sub">PNG, JPG, JPEG, BMP, TIFF · Max 16MB</p>
+      <label class="upload-btn" for="file-input">Browse Files</label>
+      <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.bmp,.tiff" style="display:none" onchange="handleFileSelect(event)">
+    </div>
+
+    <div id="preview-section">
+      <img id="preview-img" alt="Preview"/>
+      <div class="preview-info">
+        <span class="preview-name" id="preview-name"></span>
+        <button class="analyze-btn" onclick="runAnalysis()">🔬 Analyze</button>
+      </div>
+    </div>
+
+    <div id="loading-section">
+      <div class="scanner-wrap">
+        <div class="scanner-ring"></div><div class="scanner-ring"></div><div class="scanner-ring"></div>
+        <div class="scanner-eye">🔬</div>
+      </div>
+      <div class="loading-text">Analyzing Retinal Image</div>
+      <p class="loading-sub">Running AI inference...</p>
+      <div class="loading-dots" style="margin-top:12px"><span></span><span></span><span></span></div>
+    </div>
+
+    <div id="result-section"></div>
+  </div>
+</section>
+
+<section class="section" id="how-it-works">
+  <div class="section-label">METHODOLOGY</div>
+  <div class="section-title">How RetinaScan AI Works</div>
+  <div class="steps-grid">
+    <div class="step-card"><div class="step-num">01</div><div class="step-icon">📤</div><div class="step-title">Upload Image</div><p class="step-desc">Upload a retinal fundus photograph. Drag-and-drop or browse. PNG, JPG, BMP, TIFF up to 16 MB supported.</p></div>
+    <div class="step-card"><div class="step-num">02</div><div class="step-icon">⚙️</div><div class="step-title">Preprocessing</div><p class="step-desc">Ben Graham preprocessing enhances retinal contrast by subtracting the local average for optimal model input.</p></div>
+    <div class="step-card"><div class="step-num">03</div><div class="step-icon">🧠</div><div class="step-title">MobileNetV2 AI</div><p class="step-desc">Transfer learning model classifies the retina — answering the key question: is diabetic retinopathy present?</p></div>
+    <div class="step-card"><div class="step-num">04</div><div class="step-icon">🗺️</div><div class="step-title">Grad-CAM Heatmap</div><p class="step-desc">Visual heatmap highlights which retinal regions influenced the AI decision — making predictions explainable.</p></div>
+  </div>
+</section>
+
+<footer>
+  <p>RetinaScan AI — DR Detection using Deep Learning &nbsp;|&nbsp; Built with <span>TensorFlow + Flask</span></p>
+  <p style="margin-top:8px;font-size:.75rem;">⚠️ For educational purposes only. Not a substitute for professional medical diagnosis.</p>
+</footer>
+
+<script>
+  let selectedFile = null;
+  function handleDragOver(e){e.preventDefault();document.getElementById('upload-zone').classList.add('drag-over')}
+  function handleDragLeave(e){document.getElementById('upload-zone').classList.remove('drag-over')}
+  function handleDrop(e){e.preventDefault();document.getElementById('upload-zone').classList.remove('drag-over');const f=e.dataTransfer.files[0];if(f)processFile(f)}
+  function handleFileSelect(e){const f=e.target.files[0];if(f)processFile(f)}
+  function processFile(file){
+    selectedFile=file;
+    const r=new FileReader();
+    r.onload=e=>{
+      document.getElementById('preview-img').src=e.target.result;
+      document.getElementById('preview-name').textContent=file.name;
+      document.getElementById('preview-section').style.display='block';
+      document.getElementById('result-section').style.display='none';
+      document.getElementById('result-section').innerHTML='';
+    };
+    r.readAsDataURL(file);
+  }
+  async function runAnalysis(){
+    if(!selectedFile)return;
+    document.getElementById('preview-section').style.display='none';
+    document.getElementById('loading-section').style.display='block';
+    document.getElementById('result-section').style.display='none';
+    const fd=new FormData();fd.append('file',selectedFile);
+    try{
+      const res=await fetch('/predict',{method:'POST',body:fd});
+      const data=await res.json();
+      document.getElementById('loading-section').style.display='none';
+      if(data.error){showError(data.error);return;}
+      showResult(data);
+    }catch(err){document.getElementById('loading-section').style.display='none';showError('Network error. Try again.');}
+  }
+  function showError(msg){
+    const rs=document.getElementById('result-section');rs.style.display='block';
+    rs.innerHTML=`<div style="text-align:center;padding:24px;color:#ff4466"><div style="font-size:2rem;margin-bottom:10px">⚠️</div><div style="font-family:'Syne',sans-serif;font-weight:700">${msg}</div><button onclick="resetUpload()" style="margin-top:16px;background:var(--border);color:var(--text);border:none;padding:8px 18px;border-radius:8px;cursor:pointer">Try Again</button></div>`;
+  }
+  function showResult(data){
+    const rs=document.getElementById('result-section');rs.style.display='block';
+    const isDR=data.result==='dr';
+    const col=data.color;
+    const recBg=isDR?'rgba(255,68,68,0.07)':'rgba(0,212,160,0.07)';
+    const recBorder=isDR?'#ff4444':'#00d4a0';
+    const heat=data.heatmap_b64?`<div class="heatmap-row"><div><img class="heatmap-img" src="data:image/png;base64,${data.original_b64}" alt="Processed"/><div class="heatmap-label">Preprocessed Image</div></div><div><img class="heatmap-img" src="data:image/png;base64,${data.heatmap_b64}" alt="Grad-CAM"/><div class="heatmap-label">Grad-CAM Focus Area</div></div></div>`:'';
+    rs.innerHTML=`<div class="result-card">
+      <div class="result-top">
+        <div class="big-icon">${data.icon}</div>
+        <div class="result-badge-big" style="color:${col}">${data.badge}</div>
+        <div class="result-label-big" style="color:${col}">${data.label}</div>
+        <div class="result-conf-big" style="color:${col}">${data.confidence}%</div>
+        <div class="result-conf-sub">Model confidence</div>
+      </div>
+      <div class="binary-bars">
+        <div class="bar-label-row"><span style="color:#00d4a0;font-weight:600">✅ No DR</span><span style="color:#ff4444;font-weight:600">⚠️ DR Present</span></div>
+        <div class="bar-track"><div class="bar-fill-no" id="bar-no" style="width:0%"></div><div class="bar-fill-dr" id="bar-dr" style="width:0%"></div></div>
+        <div class="bar-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#00d4a0"></div>No DR: <strong style="color:#00d4a0">${data.prob_no_dr}%</strong></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ff4444"></div>DR Present: <strong style="color:#ff4444">${data.prob_dr}%</strong></div>
+        </div>
+      </div>
+      <div class="result-body">
+        <div class="meta-row"><span class="urgency-chip" style="color:${col}">${data.icon} ${data.urgency}</span><span class="urgency-chip" style="color:var(--muted)">⏱ ${data.follow_up}</span></div>
+        <p class="result-desc">${data.description}</p>
+        <div class="result-rec" style="background:${recBg};border-left:3px solid ${recBorder}"><div class="result-rec-label" style="color:${recBorder}">📋 RECOMMENDATION</div>${data.recommendation}</div>
+        ${heat}
+        <button class="reset-btn" onclick="resetUpload()">🔄 Analyze Another Image</button>
+      </div>
+    </div>`;
+    requestAnimationFrame(()=>{document.getElementById('bar-no').style.width=data.prob_no_dr+'%';document.getElementById('bar-dr').style.width=data.prob_dr+'%';});
+  }
+  function resetUpload(){
+    selectedFile=null;
+    ['preview-section','loading-section','result-section'].forEach(id=>{document.getElementById(id).style.display='none';});
+    document.getElementById('result-section').innerHTML='';
+    document.getElementById('file-input').value='';
+  }
+  const io=new IntersectionObserver(entries=>{entries.forEach((e,i)=>{if(e.isIntersecting)setTimeout(()=>e.target.classList.add('visible'),i*100);});},{threshold:.1});
+  document.querySelectorAll('.step-card').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
